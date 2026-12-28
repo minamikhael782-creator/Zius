@@ -32,7 +32,7 @@ article{background:#fff;border-right:6px solid #ffd900;padding:12px;margin-top:1
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import{getAuth,initializeAuth,inMemoryPersistence,signInWithEmailAndPassword,createUserWithEmailAndPassword,deleteUser,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import{getFirestore,collection,getDocs,getDoc,setDoc,doc}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import{getFirestore,collection,getDocs,getDoc,setDoc,updateDoc,doc}from"https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const cfg={apiKey:"AIzaSyBHJuW7y2F-nk_EZePqsP1wET8ItSu-HLY",authDomain:"zius-barbershops-manager.firebaseapp.com",projectId:"zius-barbershops-manager",appId:"1:1033894225665:web:fbd264bbb451e259705d00"};
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 // تطبيق ثانٍ حتى لا يخرج الأدمن عند إنشاء حساب العميل
@@ -50,7 +50,7 @@ function show(code,name){
 }
 async function list(){
  const box=$('#list');box.innerHTML='<h2>المحلات</h2>';
- (await getDocs(collection(db,'shops'))).forEach(s=>{const a=document.createElement('article'),b=document.createElement('button');a.textContent=(s.data().name||'')+' ('+s.id+')';b.textContent='اللينك و QR';b.onclick=()=>show(s.id,s.data().name||'');a.append(b);box.append(a)});
+ (await getDocs(collection(db,'shops'))).forEach(s=>{const a=document.createElement('article'),b=document.createElement('button');a.textContent=(s.data().name||'')+' ('+s.id+')';b.textContent='اللينك و QR';b.onclick=()=>show(s.id,s.data().name||'');const w=document.createElement('button'),on=s.data().online!==false;w.textContent=on?'الحجز أونلاين: مفعّل (اضغط للإيقاف)':'الحجز أونلاين: موقوف (اضغط للتفعيل)';w.onclick=()=>updateDoc(doc(db,'shops',s.id),{online:!on}).then(list).catch(fail);a.append(b,w);box.append(a)});
 }
 onAuthStateChanged(auth,async u=>{
  if(u&&u.email!==ADMIN){await signOut(auth);say('الصفحة دي للأدمن بس.');return}
@@ -65,7 +65,7 @@ $('#add').onsubmit=async e=>{
   if($('#open').value>=$('#close').value){say('ميعاد القفل لازم يكون بعد الفتح.');return}
   if((await getDoc(doc(db,'shops',code))).exists()){say('الكود ده مستخدم لمحل تاني.');return}
   user=(await createUserWithEmailAndPassword(auth2,$('#em').value.trim(),$('#pw').value)).user;
-  await setDoc(doc(db,'shops',code),{name,owner:user.uid,open:$('#open').value,close:$('#close').value,step:+$('#step').value,closed:$('#off').value===''?[]:[+$('#off').value]});
+  await setDoc(doc(db,'shops',code),{name,owner:user.uid,online:true,open:$('#open').value,close:$('#close').value,step:+$('#step').value,closed:$('#off').value===''?[]:[+$('#off').value]});
   user=null;$('#add').reset();show(code,name);await list();
  }catch(x){if(user)await deleteUser(user).catch(()=>{});fail(x)}
  finally{await signOut(auth2).catch(()=>{});$('#go').disabled=false}

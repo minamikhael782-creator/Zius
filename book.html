@@ -73,7 +73,7 @@ const db=getFirestore(initializeApp({apiKey:"AIzaSyBHJuW7y2F-nk_EZePqsP1wET8ItSu
 const MAX_DAYS=60;let OPEN=600,CLOSE=1200,STEP=30,CLOSED_DAYS=[0];
 const sid=(new URLSearchParams(location.search).get('shop')||'').toLowerCase();
 const hm=x=>{const a=String(x).split(':');return a[0]*60+ +a[1]};
-(async()=>{try{if(!sid)throw 0;const s=await getDoc(doc(db,'shops',sid));if(!s.exists())throw 0;const v=s.data();
+(async()=>{try{if(!sid)throw 0;const s=await getDoc(doc(db,'shops',sid));if(!s.exists()||s.data().online===false)throw 0;const v=s.data();
  $('#sn').textContent=v.name||'';document.title=v.name||'Zius';
  OPEN=hm(v.open||'10:00');CLOSE=hm(v.close||'20:00');STEP=+v.step||30;CLOSED_DAYS=Array.isArray(v.closed)?v.closed:[];
 }catch(e){$('#f').hidden=true;$('#bad').hidden=false}})();

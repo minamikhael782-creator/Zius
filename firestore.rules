@@ -10,6 +10,9 @@ service cloud.firestore {
       return request.auth != null
         && get(/databases/$(database)/documents/shops/$(shop)).data.owner == request.auth.uid;
     }
+    function isOnline(shop) {
+      return get(/databases/$(database)/documents/shops/$(shop)).data.get('online', true) == true;
+    }
     function validDate(s) { return s is string && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
     function validTime(s) { return s is string && s.matches('^[0-9]{2}:[0-9]{2}$'); }
 
@@ -27,6 +30,7 @@ service cloud.firestore {
         allow read: if true;
         allow create: if isSuper() || isOwner(shop)
           || (exists(/databases/$(database)/documents/shops/$(shop))
+              && isOnline(shop)
               && request.resource.data.keys().hasOnly(['date', 'time'])
               && validDate(request.resource.data.date)
               && validTime(request.resource.data.time)
@@ -35,7 +39,8 @@ service cloud.firestore {
       }
 
       match /bookings/{bookingId} {
-        allow create: if request.resource.data.keys().hasOnly(['cust', 'ph', 'date', 'time', 'sv', 'note', 'st', 'src', 'at'])
+        allow create: if isOnline(shop)
+          && request.resource.data.keys().hasOnly(['cust', 'ph', 'date', 'time', 'sv', 'note', 'st', 'src', 'at'])
           && request.resource.data.cust is string
           && request.resource.data.cust.size() > 1 && request.resource.data.cust.size() <= 60
           && request.resource.data.ph is string
